@@ -1,0 +1,568 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'AWS Data Engineering Pipeline - Complete Infrastructure'
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: 'data-engineering'
+    Description: 'Name of the project'
+  
+  Environment:
+    Type: String
+    Default: 'dev'
+    AllowedValues: ['dev', 'staging', 'prod']
+    Description: 'Environment name'
+  
+  DataVolume:
+    Type: String
+    Default: 'medium'
+    AllowedValues: ['small', 'medium', 'large', 'xlarge']
+    Description: 'Data volume for testing'
+  
+  EnableMonitoring:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: 'Enable monitoring and alerting'
+  
+  EnableEncryption:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: 'Enable encryption for data at rest and in transit'
+
+Resources:
+  # S3 Buckets
+  RawDataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${ProjectName}-raw-zone-${AWS::AccountId}'
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: RawDataLifecycle
+            Status: Enabled
+            Transitions:
+              - StorageClass: STANDARD_IA
+                TransitionInDays: 30
+              - StorageClass: GLACIER
+                TransitionInDays: 90
+            ExpirationInDays: 2555
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName} Raw Data Zone'
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: DataZone
+          Value: raw
+
+  ProcessedDataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${ProjectName}-processed-zone-${AWS::AccountId}'
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: ProcessedDataLifecycle
+            Status: Enabled
+            Transitions:
+              - StorageClass: STANDARD_IA
+                TransitionInDays: 90
+              - StorageClass: GLACIER
+                TransitionInDays: 365
+            ExpirationInDays: 2555
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName} Processed Data Zone'
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: DataZone
+          Value: processed
+
+  AnalyticsDataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${ProjectName}-analytics-zone-${AWS::AccountId}'
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: AnalyticsDataLifecycle
+            Status: Enabled
+            Transitions:
+              - StorageClass: STANDARD_IA
+                TransitionInDays: 365
+              - StorageClass: GLACIER
+                TransitionInDays: 2555
+            ExpirationInDays: 3650
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName} Analytics Data Zone'
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: DataZone
+          Value: analytics
+
+  # IAM Roles
+  GlueServiceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${ProjectName}-glue-service-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: glue.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: GlueDataAccessPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                  - s3:ListBucket
+                Resource:
+                  - !Sub '${RawDataBucket}'
+                  - !Sub '${RawDataBucket}/*'
+                  - !Sub '${ProcessedDataBucket}'
+                  - !Sub '${ProcessedDataBucket}/*'
+                  - !Sub '${AnalyticsDataBucket}'
+                  - !Sub '${AnalyticsDataBucket}/*'
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: '*'
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName} Glue Service Role'
+
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${ProjectName}-lambda-execution-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: LambdaDataAccessPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                  - s3:ListBucket
+                Resource:
+                  - !Sub '${RawDataBucket}'
+                  - !Sub '${RawDataBucket}/*'
+                  - !Sub '${ProcessedDataBucket}'
+                  - !Sub '${ProcessedDataBucket}/*'
+              - Effect: Allow
+                Action:
+                  - kinesis:PutRecord
+                  - kinesis:PutRecords
+                Resource: !GetAtt DataStream.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:GetItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource: !GetAtt IngestionMetricsTable.Arn
+              - Effect: Allow
+                Action:
+                  - glue:StartJobRun
+                  - glue:GetJobRun
+                  - glue:GetJobRuns
+                Resource: '*'
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName} Lambda Execution Role'
+
+  # Kinesis Stream
+  DataStream:
+    Type: AWS::Kinesis::Stream
+    Properties:
+      Name: !Sub '${ProjectName}-data-stream'
+      ShardCount: 4
+      RetentionPeriodHours: 24
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName} Data Stream'
+
+  # DynamoDB Table
+  IngestionMetricsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${ProjectName}-ingestion-metrics'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: source
+          AttributeType: S
+        - AttributeName: timestamp
+          AttributeType: S
+      KeySchema:
+        - AttributeName: source
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName} Ingestion Metrics'
+
+  # Glue Database
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub '${ProjectName}_database'
+        Description: !Sub '${ProjectName} Data Engineering Database'
+
+  # Lambda Functions
+  DataIngestionFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProjectName}-data-ingestion'
+      Runtime: python3.9
+      Handler: ingestion_handler.lambda_handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 900
+      MemorySize: 1024
+      Environment:
+        Variables:
+          RAW_BUCKET: !Ref RawDataBucket
+          PROCESSED_BUCKET: !Ref ProcessedDataBucket
+          ANALYTICS_BUCKET: !Ref AnalyticsDataBucket
+          KINESIS_STREAM: !Ref DataStream
+          DYNAMODB_TABLE: !Ref IngestionMetricsTable
+          GLUE_DATABASE: !Ref GlueDatabase
+      Code:
+        ZipFile: |
+          import json
+          def lambda_handler(event, context):
+              return {
+                  'statusCode': 200,
+                  'body': json.dumps('Data ingestion function deployed')
+              }
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName} Data Ingestion Lambda'
+
+  # SNS Topics
+  PipelineAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${ProjectName}-pipeline-alerts'
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName} Pipeline Alerts'
+
+  DataQualityAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${ProjectName}-data-quality-alerts'
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName} Data Quality Alerts'
+
+  # CloudWatch Alarms
+  LambdaErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: EnableMonitoring
+    Properties:
+      AlarmName: !Sub '${ProjectName}-lambda-errors'
+      AlarmDescription: 'Lambda function errors'
+      MetricName: Errors
+      Namespace: AWS/Lambda
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref DataIngestionFunction
+      AlarmActions:
+        - !Ref PipelineAlertsTopic
+
+  GlueJobFailuresAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: EnableMonitoring
+    Properties:
+      AlarmName: !Sub '${ProjectName}-glue-job-failures'
+      AlarmDescription: 'Glue job failures'
+      MetricName: glue.driver.aggregate.elapsedTime
+      Namespace: AWS/Glue
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3600
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions:
+        - Name: JobName
+          Value: !Sub '${ProjectName}-etl-ecommerce-job'
+      AlarmActions:
+        - !Ref PipelineAlertsTopic
+
+  S3BucketSizeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: EnableMonitoring
+    Properties:
+      AlarmName: !Sub '${ProjectName}-s3-bucket-size'
+      AlarmDescription: 'S3 bucket size too large'
+      MetricName: BucketSizeBytes
+      Namespace: AWS/S3
+      Statistic: Average
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 107374182400
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions:
+        - Name: BucketName
+          Value: !Ref RawDataBucket
+      AlarmActions:
+        - !Ref PipelineAlertsTopic
+
+  # CloudWatch Dashboard
+  PipelineDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Condition: EnableMonitoring
+    Properties:
+      DashboardName: !Sub '${ProjectName}-pipeline-dashboard'
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "metrics": [
+                  ["AWS/Lambda", "Invocations", "FunctionName", "${DataIngestionFunction}"],
+                  [".", "Errors", ".", "."],
+                  [".", "Duration", ".", "."]
+                ],
+                "period": 300,
+                "stat": "Sum",
+                "region": "${AWS::Region}",
+                "title": "Lambda Function Metrics"
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "metrics": [
+                  ["AWS/Kinesis", "PutRecord.Success", "StreamName", "${DataStream}"],
+                  [".", "PutRecord.Bytes", ".", "."]
+                ],
+                "period": 300,
+                "stat": "Sum",
+                "region": "${AWS::Region}",
+                "title": "Kinesis Stream Metrics"
+              }
+            }
+          ]
+        }
+
+  # Step Functions State Machine
+  PipelineOrchestration:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${ProjectName}-pipeline-orchestration'
+      RoleArn: !GetAtt StepFunctionsRole.Arn
+      Definition:
+        StartAt: DataIngestion
+        States:
+          DataIngestion:
+            Type: Task
+            Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${DataIngestionFunction}'
+            Next: DataProcessing
+            Catch:
+              - ErrorEquals: ["States.ALL"]
+                Next: ErrorHandler
+          DataProcessing:
+            Type: Task
+            Resource: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${ProjectName}-data-processing'
+            Next: DataQuality
+          DataQuality:
+            Type: Task
+            Resource: !Sub 'arn:aws:states:${AWS::Region}:${AWS::Region}:activity:${ProjectName}-data-quality'
+            Next: Success
+          ErrorHandler:
+            Type: Task
+            Resource: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${PipelineAlertsTopic}'
+            Next: Fail
+          Success:
+            Type: Succeed
+          Fail:
+            Type: Fail
+
+  StepFunctionsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${ProjectName}-step-functions-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: StepFunctionsExecutionPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:InvokeFunction
+                Resource: !GetAtt DataIngestionFunction.Arn
+              - Effect: Allow
+                Action:
+                  - sns:Publish
+                Resource: !Ref PipelineAlertsTopic
+
+  # API Gateway
+  DataIngestionAPI:
+    Type: AWS::ApiGateway::RestApi
+    Properties:
+      Name: !Sub '${ProjectName}-data-ingestion-api'
+      Description: 'API Gateway for data ingestion'
+
+  DataIngestionAPIDeployment:
+    Type: AWS::ApiGateway::Deployment
+    DependsOn: DataIngestionAPIMethod
+    Properties:
+      RestApiId: !Ref DataIngestionAPI
+      StageName: prod
+
+  DataIngestionAPIResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref DataIngestionAPI
+      ParentId: !GetAtt DataIngestionAPI.RootResourceId
+      PathPart: ingest
+
+  DataIngestionAPIMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref DataIngestionAPI
+      ResourceId: !Ref DataIngestionAPIResource
+      HttpMethod: POST
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${DataIngestionFunction.Arn}/invocations'
+
+  ApiGatewayLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref DataIngestionFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${DataIngestionAPI}/*/POST/ingest'
+
+Outputs:
+  RawDataBucketName:
+    Description: 'Name of the raw data bucket'
+    Value: !Ref RawDataBucket
+    Export:
+      Name: !Sub '${ProjectName}-raw-bucket-name'
+
+  ProcessedDataBucketName:
+    Description: 'Name of the processed data bucket'
+    Value: !Ref ProcessedDataBucket
+    Export:
+      Name: !Sub '${ProjectName}-processed-bucket-name'
+
+  AnalyticsDataBucketName:
+    Description: 'Name of the analytics data bucket'
+    Value: !Ref AnalyticsDataBucket
+    Export:
+      Name: !Sub '${ProjectName}-analytics-bucket-name'
+
+  DataStreamName:
+    Description: 'Name of the Kinesis data stream'
+    Value: !Ref DataStream
+    Export:
+      Name: !Sub '${ProjectName}-data-stream-name'
+
+  LambdaFunctionName:
+    Description: 'Name of the Lambda function'
+    Value: !Ref DataIngestionFunction
+    Export:
+      Name: !Sub '${ProjectName}-lambda-function-name'
+
+  GlueDatabaseName:
+    Description: 'Name of the Glue database'
+    Value: !Ref GlueDatabase
+    Export:
+      Name: !Sub '${ProjectName}-glue-database-name'
+
+  ApiGatewayUrl:
+    Description: 'API Gateway URL for data ingestion'
+    Value: !Sub 'https://${DataIngestionAPI}.execute-api.${AWS::Region}.amazonaws.com/prod/ingest'
+    Export:
+      Name: !Sub '${ProjectName}-api-gateway-url'
+
+  StepFunctionsArn:
+    Description: 'ARN of the Step Functions state machine'
+    Value: !Ref PipelineOrchestration
+    Export:
+      Name: !Sub '${ProjectName}-step-functions-arn' 
