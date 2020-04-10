@@ -1,0 +1,666 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/Lambda", "Invocations", "FunctionName", "data-engineering-data-ingestion"],
+          [".", "Errors", ".", "."],
+          [".", "Duration", ".", "."],
+          [".", "Throttles", ".", "."]
+        ],
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Lambda Function Metrics",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/Glue", "glue.driver.aggregate.bytesRead", "JobName", "data-engineering-etl-ecommerce-job"],
+          [".", "glue.driver.aggregate.bytesWritten", ".", "."],
+          [".", "glue.driver.aggregate.elapsedTime", ".", "."],
+          [".", "glue.driver.aggregate.recordsRead", ".", "."],
+          [".", "glue.driver.aggregate.recordsWritten", ".", "."]
+        ],
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Glue ETL Job Performance",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 6,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/Kinesis", "PutRecord.Success", "StreamName", "data-engineering-data-stream"],
+          [".", "PutRecord.Bytes", ".", "."],
+          [".", "GetRecords.Success", ".", "."],
+          [".", "GetRecords.Bytes", ".", "."]
+        ],
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Kinesis Stream Metrics",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 6,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/S3", "NumberOfObjects", "BucketName", "data-engineering-raw-zone"],
+          [".", "BucketSizeBytes", ".", "."],
+          [".", "NumberOfObjects", "BucketName", "data-engineering-processed-zone"],
+          [".", "BucketSizeBytes", ".", "."]
+        ],
+        "period": 3600,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "S3 Storage Metrics",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 12,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DynamoDB", "ConsumedReadCapacityUnits", "TableName", "data-engineering-ingestion-metrics"],
+          [".", "ConsumedWriteCapacityUnits", ".", "."],
+          [".", "ThrottledRequests", ".", "."],
+          [".", "SystemErrors", ".", "."]
+        ],
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "DynamoDB Performance",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 12,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/Athena", "ProcessedBytes", "WorkGroup", "primary"],
+          [".", "QueryQueueTime", ".", "."],
+          [".", "QueryPlanningTime", ".", "."],
+          [".", "EngineExecutionTime", ".", "."]
+        ],
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Athena Query Performance",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 18,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "PipelineSuccessRate", "PipelineName", "main-pipeline"],
+          [".", "DataProcessingTime", ".", "."],
+          [".", "DataQualityScore", ".", "."],
+          [".", "RecordsProcessed", ".", "."]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Data Pipeline Health",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 18,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "CostPerGB", "Service", "S3"],
+          [".", "CostPerGB", "Service", "Lambda"],
+          [".", "CostPerGB", "Service", "Glue"],
+          [".", "CostPerGB", "Service", "Athena"]
+        ],
+        "period": 86400,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Cost Analysis",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "log",
+      "x": 0,
+      "y": 24,
+      "width": 24,
+      "height": 6,
+      "properties": {
+        "query": "SOURCE '/aws/lambda/data-engineering-data-ingestion'\n| fields @timestamp, @message\n| filter @message like /ERROR/\n| sort @timestamp desc\n| limit 20",
+        "region": "us-east-1",
+        "title": "Recent Lambda Errors",
+        "view": "table"
+      }
+    },
+    {
+      "type": "log",
+      "x": 0,
+      "y": 30,
+      "width": 24,
+      "height": 6,
+      "properties": {
+        "query": "SOURCE '/aws-glue/jobs/data-engineering'\n| fields @timestamp, @message\n| filter @message like /ERROR/ or @message like /FAILED/\n| sort @timestamp desc\n| limit 20",
+        "region": "us-east-1",
+        "title": "Recent Glue Job Errors",
+        "view": "table"
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 36,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DataQualityScore", "DataType", "ecommerce"],
+          [".", "DataQualityScore", "DataType", "iot"],
+          [".", "DataQualityScore", "DataType", "logs"]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Data Quality Scores",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 36,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "RecordsProcessed", "DataType", "ecommerce"],
+          [".", "RecordsProcessed", "DataType", "iot"],
+          [".", "RecordsProcessed", "DataType", "logs"]
+        ],
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Records Processed",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 36,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "ProcessingLatency", "DataType", "ecommerce"],
+          [".", "ProcessingLatency", "DataType", "iot"],
+          [".", "ProcessingLatency", "DataType", "logs"]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Processing Latency",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 42,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "EcommerceOrders", "MetricType", "daily"],
+          [".", "EcommerceRevenue", ".", "."],
+          [".", "EcommerceCustomers", ".", "."]
+        ],
+        "period": 86400,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "E-commerce Daily Metrics",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 42,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "IoTSensorReadings", "MetricType", "daily"],
+          [".", "IoTSensorAlerts", ".", "."],
+          [".", "IoTSensorDevices", ".", "."]
+        ],
+        "period": 86400,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "IoT Daily Metrics",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 48,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "ApplicationLogs", "MetricType", "daily"],
+          [".", "ApplicationErrors", ".", "."],
+          [".", "ApplicationRequests", ".", "."]
+        ],
+        "period": 86400,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Application Logs Daily Metrics",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 48,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "SecurityEvents", "MetricType", "daily"],
+          [".", "SecurityAlerts", ".", "."],
+          [".", "SecurityIncidents", ".", "."]
+        ],
+        "period": 86400,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Security Events Daily Metrics",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 54,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DataIngestionSuccess", "PipelineStage", "ingestion"],
+          [".", "DataProcessingSuccess", "PipelineStage", "processing"],
+          [".", "DataQualitySuccess", "PipelineStage", "quality"]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Pipeline Stage Success Rates",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 54,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DataIngestionLatency", "PipelineStage", "ingestion"],
+          [".", "DataProcessingLatency", "PipelineStage", "processing"],
+          [".", "DataQualityLatency", "PipelineStage", "quality"]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Pipeline Stage Latencies",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 54,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DataVolumeProcessed", "DataType", "ecommerce"],
+          [".", "DataVolumeProcessed", "DataType", "iot"],
+          [".", "DataVolumeProcessed", "DataType", "logs"]
+        ],
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Data Volume Processed (GB)",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 60,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "S3StorageCost", "Bucket", "raw-zone"],
+          [".", "S3StorageCost", "Bucket", "processed-zone"],
+          [".", "S3StorageCost", "Bucket", "analytics-zone"]
+        ],
+        "period": 86400,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "S3 Storage Costs",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 60,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "LambdaExecutionCost", "Function", "data-ingestion"],
+          [".", "GlueJobCost", "Job", "etl-ecommerce"],
+          [".", "AthenaQueryCost", "WorkGroup", "primary"]
+        ],
+        "period": 86400,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Compute Costs",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 66,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DataQualityCompleteness", "DataType", "ecommerce"],
+          [".", "DataQualityAccuracy", ".", "."],
+          [".", "DataQualityConsistency", ".", "."],
+          [".", "DataQualityTimeliness", ".", "."]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Data Quality Dimensions",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 66,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DataQualityCompleteness", "DataType", "iot"],
+          [".", "DataQualityAccuracy", ".", "."],
+          [".", "DataQualityConsistency", ".", "."],
+          [".", "DataQualityTimeliness", ".", "."]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "IoT Data Quality Dimensions",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 72,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DataQualityCompleteness", "DataType", "logs"],
+          [".", "DataQualityAccuracy", ".", "."],
+          [".", "DataQualityConsistency", ".", "."],
+          [".", "DataQualityTimeliness", ".", "."]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Logs Data Quality Dimensions",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 72,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DataValidationErrors", "DataType", "ecommerce"],
+          [".", "DataValidationErrors", "DataType", "iot"],
+          [".", "DataValidationErrors", "DataType", "logs"]
+        ],
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Data Validation Errors",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 78,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "PipelineAvailability", "PipelineName", "main-pipeline"],
+          [".", "PipelineReliability", ".", "."],
+          [".", "PipelineEfficiency", ".", "."]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Pipeline Health Metrics",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 78,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DataFreshness", "DataType", "ecommerce"],
+          [".", "DataFreshness", "DataType", "iot"],
+          [".", "DataFreshness", "DataType", "logs"]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Data Freshness (minutes)",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 78,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DataLineageCompleteness", "DataType", "ecommerce"],
+          [".", "DataLineageCompleteness", "DataType", "iot"],
+          [".", "DataLineageCompleteness", "DataType", "logs"]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Data Lineage Completeness",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 84,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "SecurityEvents", "EventType", "authentication"],
+          [".", "SecurityEvents", "EventType", "authorization"],
+          [".", "SecurityEvents", "EventType", "data_access"],
+          [".", "SecurityEvents", "EventType", "configuration_change"]
+        ],
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Security Events by Type",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 84,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "ComplianceChecks", "ComplianceType", "data_privacy"],
+          [".", "ComplianceChecks", "ComplianceType", "data_retention"],
+          [".", "ComplianceChecks", "ComplianceType", "data_encryption"],
+          [".", "ComplianceChecks", "ComplianceType", "access_control"]
+        ],
+        "period": 300,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Compliance Checks",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 90,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "BackupSuccess", "BackupType", "automated"],
+          [".", "BackupSuccess", "BackupType", "manual"],
+          [".", "BackupRetention", ".", "."],
+          [".", "BackupRecovery", ".", "."]
+        ],
+        "period": 86400,
+        "stat": "Sum",
+        "region": "us-east-1",
+        "title": "Backup and Recovery",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 90,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          ["AWS/DataEngineering", "DisasterRecoveryRTO", "RecoveryType", "automated"],
+          [".", "DisasterRecoveryRPO", ".", "."],
+          [".", "DisasterRecoverySuccess", ".", "."],
+          [".", "DisasterRecoveryTesting", ".", "."]
+        ],
+        "period": 86400,
+        "stat": "Average",
+        "region": "us-east-1",
+        "title": "Disaster Recovery Metrics",
+        "view": "timeSeries",
+        "stacked": false
+      }
+    }
+  ]
+} 
