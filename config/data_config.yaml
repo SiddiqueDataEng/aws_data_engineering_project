@@ -1,0 +1,490 @@
+# Data Generation Configuration
+data_generation:
+  # General settings
+  base_path: ./generated_data
+  compression: gzip
+  encoding: utf-8
+  
+  # Volume settings
+  volumes:
+    small: 100MB
+    medium: 1GB
+    large: 10GB
+    xlarge: 100GB
+    
+  # Generation frequency
+  schedule:
+    ecommerce: "0 */6 * * *"  # Every 6 hours
+    iot: "*/15 * * * *"       # Every 15 minutes
+    logs: "*/5 * * * *"       # Every 5 minutes
+
+# Data Sources Configuration
+data_sources:
+  ecommerce:
+    enabled: true
+    volume: medium
+    formats: [csv, json, parquet]
+    compression: true
+    
+    # Schema configuration
+    schema:
+      orders:
+        fields:
+          - name: order_id
+            type: string
+            generator: uuid
+          - name: customer_id
+            type: string
+            generator: uuid
+          - name: product_id
+            type: string
+            generator: uuid
+          - name: product_name
+            type: string
+            generator: product_name
+          - name: category
+            type: string
+            generator: category
+          - name: price
+            type: float
+            generator: price
+            min: 10.0
+            max: 1000.0
+          - name: quantity
+            type: integer
+            generator: quantity
+            min: 1
+            max: 10
+          - name: order_date
+            type: datetime
+            generator: date_between
+            start_date: 2023-01-01
+            end_date: 2024-12-31
+          - name: status
+            type: string
+            generator: choice
+            choices: [pending, processing, shipped, delivered, cancelled]
+          - name: payment_method
+            type: string
+            generator: choice
+            choices: [credit_card, debit_card, paypal, apple_pay, google_pay]
+          - name: shipping_address
+            type: string
+            generator: address
+          - name: total_amount
+            type: float
+            generator: calculated
+            formula: price * quantity
+            
+      customers:
+        fields:
+          - name: customer_id
+            type: string
+            generator: uuid
+          - name: first_name
+            type: string
+            generator: first_name
+          - name: last_name
+            type: string
+            generator: last_name
+          - name: email
+            type: string
+            generator: email
+          - name: phone
+            type: string
+            generator: phone_number
+          - name: date_of_birth
+            type: date
+            generator: date_of_birth
+          - name: registration_date
+            type: datetime
+            generator: date_between
+            start_date: 2020-01-01
+            end_date: 2024-12-31
+          - name: loyalty_points
+            type: integer
+            generator: random_int
+            min: 0
+            max: 10000
+          - name: is_active
+            type: boolean
+            generator: boolean
+            true_probability: 0.8
+            
+      products:
+        fields:
+          - name: product_id
+            type: string
+            generator: uuid
+          - name: name
+            type: string
+            generator: product_name
+          - name: category
+            type: string
+            generator: category
+          - name: brand
+            type: string
+            generator: company
+          - name: price
+            type: float
+            generator: price
+            min: 5.0
+            max: 2000.0
+          - name: description
+            type: string
+            generator: text
+            max_nb_chars: 500
+          - name: stock_quantity
+            type: integer
+            generator: random_int
+            min: 0
+            max: 1000
+          - name: created_date
+            type: datetime
+            generator: date_between
+            start_date: 2020-01-01
+            end_date: 2024-12-31
+          - name: is_active
+            type: boolean
+            generator: boolean
+            true_probability: 0.9
+
+  iot:
+    enabled: true
+    volume: small
+    formats: [json, parquet]
+    compression: true
+    
+    schema:
+      sensor_data:
+        fields:
+          - name: sensor_id
+            type: string
+            generator: uuid
+          - name: timestamp
+            type: datetime
+            generator: date_time_between
+            start_date: -1d
+            end_date: now
+          - name: temperature
+            type: float
+            generator: temperature
+            min: -40.0
+            max: 60.0
+          - name: humidity
+            type: float
+            generator: humidity
+            min: 0.0
+            max: 100.0
+          - name: pressure
+            type: float
+            generator: pressure
+            min: 800.0
+            max: 1200.0
+          - name: location
+            type: string
+            generator: city
+          - name: device_type
+            type: string
+            generator: choice
+            choices: [thermostat, security_camera, smart_light, air_quality_monitor]
+          - name: battery_level
+            type: float
+            generator: random_float
+            min: 0.0
+            max: 100.0
+          - name: signal_strength
+            type: integer
+            generator: random_int
+            min: 1
+            max: 5
+            
+      device_events:
+        fields:
+          - name: event_id
+            type: string
+            generator: uuid
+          - name: device_id
+            type: string
+            generator: uuid
+          - name: event_type
+            type: string
+            generator: choice
+            choices: [motion_detected, door_opened, temperature_alert, battery_low, connection_lost]
+          - name: timestamp
+            type: datetime
+            generator: date_time_between
+            start_date: -1d
+            end_date: now
+          - name: severity
+            type: string
+            generator: choice
+            choices: [low, medium, high, critical]
+          - name: message
+            type: string
+            generator: text
+            max_nb_chars: 200
+          - name: location
+            type: string
+            generator: address
+
+  logs:
+    enabled: true
+    volume: small
+    formats: [txt, json]
+    compression: true
+    
+    schema:
+      application_logs:
+        fields:
+          - name: log_id
+            type: string
+            generator: uuid
+          - name: timestamp
+            type: datetime
+            generator: date_time_between
+            start_date: -1d
+            end_date: now
+          - name: level
+            type: string
+            generator: choice
+            choices: [DEBUG, INFO, WARNING, ERROR, CRITICAL]
+          - name: service
+            type: string
+            generator: choice
+            choices: [web_server, api_gateway, database, cache, payment_processor]
+          - name: message
+            type: string
+            generator: text
+            max_nb_chars: 300
+          - name: user_id
+            type: string
+            generator: uuid
+          - name: session_id
+            type: string
+            generator: uuid
+          - name: ip_address
+            type: string
+            generator: ipv4
+          - name: user_agent
+            type: string
+            generator: user_agent
+          - name: response_time
+            type: float
+            generator: random_float
+            min: 0.1
+            max: 5.0
+          - name: status_code
+            type: integer
+            generator: choice
+            choices: [200, 201, 400, 401, 403, 404, 500, 502, 503]
+            
+      security_logs:
+        fields:
+          - name: log_id
+            type: string
+            generator: uuid
+          - name: timestamp
+            type: datetime
+            generator: date_time_between
+            start_date: -1d
+            end_date: now
+          - name: event_type
+            type: string
+            generator: choice
+            choices: [login, logout, failed_login, password_change, permission_granted, permission_denied]
+          - name: user_id
+            type: string
+            generator: uuid
+          - name: ip_address
+            type: string
+            generator: ipv4
+          - name: user_agent
+            type: string
+            generator: user_agent
+          - name: success
+            type: boolean
+            generator: boolean
+            true_probability: 0.8
+          - name: details
+            type: string
+            generator: text
+            max_nb_chars: 200
+
+# Data Processing Configuration
+data_processing:
+  # ETL pipeline configuration
+  etl:
+    batch_size: 10000
+    max_workers: 4
+    
+    # Data quality rules
+    quality_rules:
+      completeness:
+        threshold: 0.95
+        fields: [order_id, customer_id, product_id, price]
+      accuracy:
+        threshold: 0.90
+        numeric_fields: [price, quantity, total_amount]
+      consistency:
+        threshold: 0.85
+        date_fields: [order_date, created_date]
+        
+    # Data cleansing rules
+    cleansing:
+      remove_duplicates: true
+      fill_missing_values: true
+      standardize_formats: true
+      validate_data_types: true
+      
+    # Data transformation rules
+    transformations:
+      - name: calculate_total_amount
+        type: calculated_field
+        formula: price * quantity
+        target_field: total_amount
+        
+      - name: categorize_orders
+        type: conditional_field
+        conditions:
+          - condition: total_amount < 100
+            value: "small"
+          - condition: total_amount < 500
+            value: "medium"
+          - condition: total_amount < 1000
+            value: "large"
+          - condition: total_amount >= 1000
+            value: "xlarge"
+        target_field: order_size
+        
+      - name: extract_date_parts
+        type: date_extraction
+        source_field: order_date
+        target_fields: [order_year, order_month, order_day, order_weekday]
+
+# Data Quality Configuration
+data_quality:
+  # Validation rules
+  validation:
+    # Schema validation
+    schema:
+      required_fields: [order_id, customer_id, product_id, price, order_date]
+      data_types:
+        order_id: string
+        customer_id: string
+        product_id: string
+        price: float
+        quantity: integer
+        order_date: datetime
+        
+    # Business rules
+    business_rules:
+      - name: positive_price
+        condition: price > 0
+        severity: error
+        
+      - name: valid_quantity
+        condition: quantity > 0 and quantity <= 100
+        severity: warning
+        
+      - name: future_order_date
+        condition: order_date <= current_date
+        severity: error
+        
+      - name: valid_email
+        condition: email matches email_regex
+        severity: warning
+        
+    # Statistical validation
+    statistical:
+      - name: price_outliers
+        field: price
+        method: iqr
+        threshold: 3
+        severity: warning
+        
+      - name: quantity_distribution
+        field: quantity
+        method: percentile
+        threshold: [5, 95]
+        severity: info
+
+# Data Partitioning Configuration
+partitioning:
+  # S3 partitioning strategy
+  s3_partitioning:
+    ecommerce_orders:
+      partition_by: [year, month, day]
+      partition_format: "year={year}/month={month}/day={day}"
+      
+    iot_sensor_data:
+      partition_by: [sensor_id, year, month, day]
+      partition_format: "sensor_id={sensor_id}/year={year}/month={month}/day={day}"
+      
+    application_logs:
+      partition_by: [service, level, year, month, day]
+      partition_format: "service={service}/level={level}/year={year}/month={month}/day={day}"
+
+# Data Retention Configuration
+retention:
+  # Data retention policies
+  policies:
+    raw_data:
+      retention_days: 90
+      archive_after_days: 30
+      
+    processed_data:
+      retention_days: 365
+      archive_after_days: 90
+      
+    analytics_data:
+      retention_days: 2555  # 7 years
+      archive_after_days: 365
+      
+    logs:
+      retention_days: 30
+      archive_after_days: 7
+
+# Performance Configuration
+performance:
+  # Processing optimization
+  optimization:
+    use_partitioning: true
+    use_compression: true
+    use_columnar_format: true
+    
+  # Caching strategy
+  caching:
+    enable_cache: true
+    cache_ttl: 3600  # 1 hour
+    max_cache_size: 1GB
+    
+  # Parallel processing
+  parallel:
+    max_workers: 8
+    chunk_size: 10000
+    enable_streaming: true
+
+# Monitoring Configuration
+monitoring:
+  # Metrics collection
+  metrics:
+    - data_volume_processed
+    - processing_time
+    - error_rate
+    - data_quality_score
+    - cost_per_gb
+    
+  # Alerts
+  alerts:
+    - name: high_error_rate
+      condition: error_rate > 0.05
+      severity: critical
+      
+    - name: slow_processing
+      condition: processing_time > 300  # 5 minutes
+      severity: warning
+      
+    - name: low_quality_data
+      condition: data_quality_score < 0.8
+      severity: warning 

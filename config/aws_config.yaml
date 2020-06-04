@@ -1,0 +1,279 @@
+aws:
+  region: us-east-1
+  profile: default
+  
+# S3 Configuration
+s3:
+  raw_bucket: data-engineering-raw-zone
+  processed_bucket: data-engineering-processed-zone
+  analytics_bucket: data-engineering-analytics-zone
+  archive_bucket: data-engineering-archive-zone
+  
+  # Data lake structure
+  data_lake:
+    raw:
+      - landing/
+      - staging/
+    processed:
+      - bronze/
+      - silver/
+      - gold/
+    analytics:
+      - reports/
+      - dashboards/
+      - ml_models/
+
+# Glue Configuration
+glue:
+  database_name: data_engineering_db
+  job_role: AWSGlueServiceRole
+  job_timeout: 2880  # 48 minutes
+  max_retries: 3
+  
+  # Job configurations
+  jobs:
+    etl_main:
+      worker_type: G.1X
+      number_of_workers: 10
+      timeout: 2880
+    data_quality:
+      worker_type: G.1X
+      number_of_workers: 5
+      timeout: 1440
+    ml_preprocessing:
+      worker_type: G.2X
+      number_of_workers: 20
+      timeout: 2880
+
+# EMR Configuration
+emr:
+  cluster_name: data-processing-cluster
+  release_label: emr-6.10.0
+  
+  # Instance configurations
+  master_instance_type: m5.xlarge
+  core_instance_type: m5.2xlarge
+  task_instance_type: m5.2xlarge
+  
+  # Scaling
+  min_core_instances: 2
+  max_core_instances: 10
+  min_task_instances: 0
+  max_task_instances: 20
+  
+  # Applications
+  applications:
+    - Spark
+    - Hive
+    - Hue
+    - JupyterHub
+    - Livy
+
+# Lambda Configuration
+lambda:
+  timeout: 900  # 15 minutes
+  memory_size: 1024
+  
+  functions:
+    data_ingestion:
+      timeout: 300
+      memory_size: 512
+    data_processing:
+      timeout: 900
+      memory_size: 1024
+    monitoring:
+      timeout: 60
+      memory_size: 256
+
+# Kinesis Configuration
+kinesis:
+  stream_name: data-ingestion-stream
+  shard_count: 4
+  
+  firehose:
+    delivery_stream: data-delivery-stream
+    buffer_size: 128  # MB
+    buffer_interval: 300  # seconds
+
+# Athena Configuration
+athena:
+  workgroup: primary
+  output_location: s3://data-engineering-analytics-zone/athena-results/
+  query_timeout: 300
+
+# DynamoDB Configuration
+dynamodb:
+  tables:
+    data_quality_metrics:
+      read_capacity: 5
+      write_capacity: 5
+    pipeline_status:
+      read_capacity: 10
+      write_capacity: 10
+    user_activity:
+      read_capacity: 20
+      write_capacity: 20
+
+# RDS Configuration
+rds:
+  instance_type: db.t3.micro
+  allocated_storage: 20
+  database_name: data_engineering
+  username: admin
+  
+  # Multi-AZ for production
+  multi_az: false  # Set to true for production
+
+# CloudWatch Configuration
+cloudwatch:
+  log_retention_days: 30
+  
+  # Custom metrics
+  metrics:
+    - namespace: AWS/DataEngineering
+      metric_name: PipelineSuccessRate
+    - namespace: AWS/DataEngineering
+      metric_name: DataProcessingTime
+    - namespace: AWS/DataEngineering
+      metric_name: DataQualityScore
+
+# SNS Configuration
+sns:
+  topics:
+    pipeline_alerts: data-pipeline-alerts
+    data_quality_alerts: data-quality-alerts
+    cost_alerts: cost-alerts
+
+# API Gateway Configuration
+api_gateway:
+  name: data-engineering-api
+  stage: prod
+  
+  # Rate limiting
+  throttling:
+    rate_limit: 1000
+    burst_limit: 2000
+
+# Step Functions Configuration
+step_functions:
+  state_machine_name: data-pipeline-orchestration
+  
+  # Execution timeout
+  timeout_seconds: 3600  # 1 hour
+
+# Security Configuration
+security:
+  # KMS encryption
+  kms:
+    key_alias: data-engineering-key
+    description: "KMS key for data engineering project"
+  
+  # VPC configuration
+  vpc:
+    cidr_block: 10.0.0.0/16
+    subnets:
+      - cidr: 10.0.1.0/24
+        az: us-east-1a
+      - cidr: 10.0.2.0/24
+        az: us-east-1b
+  
+  # IAM roles
+  iam:
+    lambda_execution_role: DataEngineeringLambdaRole
+    glue_service_role: DataEngineeringGlueRole
+    emr_service_role: DataEngineeringEMRRole
+
+# Cost Optimization
+cost_optimization:
+  # S3 lifecycle policies
+  s3_lifecycle:
+    raw_data_retention_days: 90
+    processed_data_retention_days: 365
+    analytics_data_retention_days: 2555  # 7 years
+  
+  # EMR spot instances
+  emr_spot:
+    enabled: true
+    max_bid_percentage: 80
+  
+  # Lambda optimization
+  lambda_optimization:
+    memory_tuning: true
+    timeout_optimization: true
+
+# Monitoring and Alerting
+monitoring:
+  # CloudWatch dashboards
+  dashboards:
+    - name: DataPipelineOverview
+      description: "Overview of data pipeline health"
+    - name: DataQualityMetrics
+      description: "Data quality monitoring"
+    - name: CostAnalysis
+      description: "AWS cost analysis"
+  
+  # Alerts
+  alerts:
+    pipeline_failure:
+      threshold: 0
+      period: 300
+      evaluation_periods: 1
+    high_cost:
+      threshold: 100  # USD
+      period: 86400  # 24 hours
+      evaluation_periods: 1
+    data_quality_degradation:
+      threshold: 0.8  # 80%
+      period: 3600  # 1 hour
+      evaluation_periods: 2
+
+# Data Quality Configuration
+data_quality:
+  # Great Expectations configuration
+  great_expectations:
+    data_docs_build_dir: s3://data-engineering-analytics-zone/data-docs/
+    
+  # Validation rules
+  validation_rules:
+    completeness:
+      threshold: 0.95
+    accuracy:
+      threshold: 0.90
+    consistency:
+      threshold: 0.85
+    timeliness:
+      threshold: 300  # seconds
+
+# Machine Learning Configuration
+ml:
+  # SageMaker configuration
+  sagemaker:
+    instance_type: ml.t3.medium
+    volume_size: 5
+    
+  # Model registry
+  model_registry:
+    bucket: data-engineering-ml-models
+    versioning: true
+    
+  # Feature store
+  feature_store:
+    offline_store: s3://data-engineering-analytics-zone/feature-store/
+    online_store: redis://localhost:6379
+
+# Development and Testing
+development:
+  # Local development
+  local:
+    spark_master: local[*]
+    hadoop_home: /usr/local/hadoop
+    
+  # Testing
+  testing:
+    test_data_bucket: data-engineering-test-data
+    mock_aws_services: true
+    
+  # CI/CD
+  cicd:
+    codebuild_project: data-engineering-build
+    codepipeline_name: data-engineering-pipeline 
